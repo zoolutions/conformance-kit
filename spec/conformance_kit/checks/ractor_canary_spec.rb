@@ -46,6 +46,11 @@ RSpec.describe ConformanceKit::Checks::RactorCanary do
       expect(described_class.call(inputs: [2], &block).passed?).to be(allowed)
     end
 
+    it "lets an isolation error the block raises on the main Ractor through, unlabelled" do
+      expect { described_class.call { raise Ractor::IsolationError, "from the block" if Ractor.main? } }
+        .to raise_error(Ractor::IsolationError, "from the block")
+    end
+
     it "gives the Ractor the inputs as they were, even when the main run mutates them" do
       result = described_class.call(inputs: [[]]) { |list| list << :seen and list.size }
 
