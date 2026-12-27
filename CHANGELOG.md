@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 - 2026-12-27
+
+- Ruby 4.1 is supported and tested: CI runs the suite on it, and so does the release gate.
+- `conformance.yml` pins ruby/setup-ruby v1.353.0, so a repo can set `ractor.ruby: "4.1"` (the previous pin, v1.327.0, knew no Ruby past 4.0.7). The default stays `"4.0"`.
+- `"runs inside a non-main Ractor"` reports a block that captures an unshareable or reassigned variable as a failure on Ruby 4.1 too. 4.1 words that `Ractor::IsolationError` differently, so the check let it escape instead of answering with the capture-free hint. A capture Ruby 4.1 accepts (shareable, never reassigned) passes there.
+- On Ruby 4.1, where a frozen `Method` or `UnboundMethod` can be shared, an unfrozen one is reported as not frozen, and a frozen `Method` by its unshareable receiver, instead of "never shareable".
+
 ## 0.5.1 - 2026-11-14
 
 - `config/ractorize.gemfile` caps prism below 2, added to the repo's own prism requirement or declared when it has none. A fresh resolve picks prism 2 now that minitest 6.1 no longer caps it, and refract 1.1.0 (which Phlex loads) references `Prism::MissingNode`, which prism 2 removed, so a Phlex app's ractorize job failed at boot with `NameError: uninitialized constant Prism::MissingNode`. The cap goes once refract releases yippee-fun/refract#4 (yippee-fun/refract#6).

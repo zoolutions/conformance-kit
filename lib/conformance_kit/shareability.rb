@@ -9,6 +9,9 @@ module ConformanceKit
 
     LOCKS = %w[Thread::Mutex Monitor Thread::Queue Thread::SizedQueue Thread::ConditionVariable].freeze
     MAX_DEPTH = 32
+    # Ruby 4.1+ shares a frozen Method (with a shareable receiver) and UnboundMethod.
+    METHODS_SHAREABLE = defined?(::Ractor) && ::Ractor.respond_to?(:shareable?) &&
+                        ::Ractor.shareable?(::Kernel.instance_method(:class).freeze)
 
     class << self
       def available? = defined?(::Ractor) ? ::Ractor.respond_to?(:shareable?) : false
@@ -61,6 +64,7 @@ module ConformanceKit
         when ::Array then pairs + value.each_with_index.map { |v, i| ["[#{i}]", v] }
         when ::Struct, ::Data then pairs + value.to_h.map { |k, v| [".#{k}", v] }
         when ::Range then pairs + [[".begin", value.begin], [".end", value.end]]
+        when ::Method then pairs + [[".receiver", value.receiver]]
         else pairs
         end
       end
@@ -95,7 +99,8 @@ module ConformanceKit
 
       # Module#=== rather than value.is_a?, which a BasicObject lacks.
       def callable?(value)
-        [::Proc, ::Method, ::UnboundMethod].any? { _1 === value } # rubocop:disable Style/CaseEquality
+        types = METHODS_SHAREABLE ? [::Proc] : [::Proc, ::Method, ::UnboundMethod]
+        types.any? { _1 === value } # rubocop:disable Style/CaseEquality
       end
 
       def frozen?(value) = core(:frozen?, value)

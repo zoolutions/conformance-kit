@@ -12,7 +12,7 @@ module ConformanceKit
         def call(inputs: [], &block)
           return Result.skip(unavailable) unless available?
 
-          ractor = ::Ractor.new(*inputs, &block) # copies the inputs before the main run can mutate them
+          ractor = isolate(inputs, block) { |message| return Result.fail(message) }
           expected = block.call(*inputs)
           actual = ractor.value
           return Result.pass if actual == expected
@@ -22,13 +22,19 @@ module ConformanceKit
         rescue ::Ractor::RemoteError => e
           cause = e.cause || e
           Result.fail("#{NAME}: raised #{cause.class} inside the Ractor: #{cause.message}")
-        rescue ::Ractor::IsolationError, ::ArgumentError => e
-          raise unless e.message.include?("isolate")
-
-          Result.fail("#{NAME}: the block must be capture-free (pass values through inputs:): #{e.message}")
         end
 
         private
+
+        # Yields the failure message when Ruby refuses to isolate the block.
+        def isolate(inputs, block)
+          ::Ractor.new(*inputs, &block) # copies the inputs before the main run can mutate them
+        rescue ::Ractor::IsolationError, ::ArgumentError => e
+          # Before 4.1 a capture raised ArgumentError, which has other causes too.
+          raise unless e.is_a?(::Ractor::IsolationError) || e.message.include?("isolate")
+
+          yield "#{NAME}: the block must be capture-free (pass values through inputs:): #{e.message}"
+        end
 
         def available? = defined?(::Ractor) && ::Ractor.method_defined?(:value)
 

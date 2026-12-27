@@ -153,11 +153,11 @@ end
 | `"thread-safe under contention"` | `threads:` (8), `iterations:` (50), `consistent:` | a call raises, or the results disagree | — |
 | `"fiber-safe under an Async reactor"` | `fibers:` (8), `iterations:` (50), `consistent:` | a call raises inside an `Async` task, or the results disagree | `async` is not loadable |
 | `"a boot-finalized configuration"` | `readers:`, `finalize:` | a reader returns a value that is not `Ractor.shareable?` (or raises) | no `Ractor` (TruffleRuby, JRuby) |
-| `"runs inside a non-main Ractor"` (tagged `:ractor`) | `inputs:` ([]) | the block raises inside `Ractor.new`, captures outer variables, or returns something else than on the main Ractor | below Ruby 4.0 (`Ractor#value`) |
+| `"runs inside a non-main Ractor"` (tagged `:ractor`) | `inputs:` ([]) | the block raises inside `Ractor.new`, captures outer variables Ruby will not share, or returns something else than on the main Ractor | below Ruby 4.0 (`Ractor#value`) |
 
 - `consistent:` is opt-in: `:identical` (every result is the same object, e.g. a memoized cache), `:equal` (all `==`), or a callable that receives every result and returns truthy.
 - `readers:` takes `Method` objects (reported as `Owner.reader`), a `{ "name" => callable }` Hash, or bare callables (reported by source location).
-- The Ractor block must be capture-free: pass values through `inputs:`, reach everything else through constants. Before 4.0 a non-main Ractor cannot autoload, so load what it touches first.
+- Keep the Ractor block capture-free: pass values through `inputs:`, reach everything else through constants. Ruby 4.1 lets the block read an outer variable that is never reassigned and holds a shareable object; 4.0 rejects every capture. Before 4.0 a non-main Ractor cannot autoload, so load what it touches first.
 
 Failures name the culprit, e.g.
 
@@ -424,7 +424,7 @@ The behaviour a repo is held to comes from the `conformance-kit` in its lockfile
 ## Development
 
 ```bash
-bundle exec rake   # rspec + rubocop; CI runs Ruby 3.2, 3.4 and 4.0
+bundle exec rake   # rspec + rubocop; CI runs Ruby 3.2, 3.4, 4.0 and 4.1
 
 # The ractorize lane (Ruby 4.0; CI's report-only "Ractorize lane" job)
 cp config/ractorize.gemfile Gemfile.ractorize
