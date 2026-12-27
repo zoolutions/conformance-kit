@@ -424,7 +424,7 @@ The behaviour a repo is held to comes from the `conformance-kit` in its lockfile
 ## Development
 
 ```bash
-bundle exec rake   # rspec + rubocop; CI runs Ruby 3.2, 3.4 and 4.0
+bundle exec rake   # rspec + rubocop; CI runs Ruby 3.2, 3.4, 4.0 and 4.1
 
 # The ractorize lane (Ruby 4.0; CI's report-only "Ractorize lane" job)
 cp config/ractorize.gemfile Gemfile.ractorize
