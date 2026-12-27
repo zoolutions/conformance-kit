@@ -23,7 +23,8 @@ module ConformanceKit
           cause = e.cause || e
           Result.fail("#{NAME}: raised #{cause.class} inside the Ractor: #{cause.message}")
         rescue ::Ractor::IsolationError, ::ArgumentError => e
-          raise unless e.message.include?("isolate")
+          # Before 4.1 a capture raised ArgumentError, which has other causes too.
+          raise unless e.is_a?(::Ractor::IsolationError) || e.message.include?("isolate")
 
           Result.fail("#{NAME}: the block must be capture-free (pass values through inputs:): #{e.message}")
         end

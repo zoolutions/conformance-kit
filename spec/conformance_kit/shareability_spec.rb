@@ -69,9 +69,39 @@ RSpec.describe ConformanceKit::Shareability do
     expect(culprit.path).to eq("[#<Object>]")
   end
 
-  it "names an UnboundMethod as never shareable" do
-    expect(described_class.culprit(Module.instance_method(:name).freeze).reason).to include("UnboundMethod",
-                                                                                            "never shareable")
+  context "where no Method can be shared (below Ruby 4.1)" do
+    before { stub_const("#{described_class}::METHODS_SHAREABLE", false) }
+
+    it "names an UnboundMethod as never shareable" do
+      expect(described_class.culprit(Module.instance_method(:name)).reason).to include("UnboundMethod",
+                                                                                       "never shareable")
+    end
+  end
+
+  context "where a frozen Method can be shared (Ruby 4.1+)" do
+    before { stub_const("#{described_class}::METHODS_SHAREABLE", true) }
+
+    it "names an unfrozen UnboundMethod as not frozen" do
+      expect(described_class.culprit(Module.instance_method(:name)).reason).to include("UnboundMethod",
+                                                                                       "not frozen")
+    end
+
+    it "names the unshareable receiver of a frozen Method" do
+      culprit = described_class.culprit([[].method(:size).freeze].freeze)
+
+      expect(culprit).to have_attributes(path: "[0].receiver", object_class: "Array",
+                                         reason: a_string_including("not frozen"))
+    end
+
+    it "still names a Proc as never shareable" do
+      expect(described_class.culprit(proc { 1 }).reason).to include("Proc", "never shareable")
+    end
+  end
+
+  it "agrees with the running Ruby on a frozen UnboundMethod" do
+    culprit = described_class.culprit(Module.instance_method(:name).freeze)
+
+    expect(culprit.nil?).to be(described_class::METHODS_SHAREABLE)
   end
 
   it "survives cycles" do

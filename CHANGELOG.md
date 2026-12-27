@@ -4,6 +4,8 @@
 
 - Ruby 4.1 is supported and tested: CI runs the suite on it, and so does the release gate.
 - `conformance.yml` pins ruby/setup-ruby v1.353.0, so a repo can set `ractor.ruby: "4.1"` (the previous pin, v1.327.0, knew no Ruby past 4.0.7). The default stays `"4.0"`.
+- `"runs inside a non-main Ractor"` reports a block that captures an unshareable or reassigned variable as a failure on Ruby 4.1 too. 4.1 words that `Ractor::IsolationError` differently, so the check let it escape instead of answering with the capture-free hint. A capture Ruby 4.1 accepts (shareable, never reassigned) passes there.
+- On Ruby 4.1, where a frozen `Method` or `UnboundMethod` can be shared, an unfrozen one is reported as not frozen, and a frozen `Method` by its unshareable receiver, instead of "never shareable".
 
 ## 0.5.1 - 2026-11-14
 
